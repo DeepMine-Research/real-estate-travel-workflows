@@ -1,0 +1,70 @@
+{
+  "profiles": {
+    "zillow-scraper": {
+      "actor": "deepmine/zillow-scraper",
+      "fields": {
+        "resultsLimit": "maxResults"
+      }
+    },
+    "zillow-zip-search": {
+      "actor": "deepmine/zillow-scraper",
+      "fields": {
+        "resultsLimit": "maxResults",
+        "priceMin": "minPrice",
+        "priceMax": "maxPrice"
+      }
+    },
+    "airbnb": {
+      "actor": "deepmine/airbnb-scraper",
+      "fields": {
+        "checkIn": "checkIn",
+        "checkOut": "checkOut",
+        "adults": "adults",
+        "children": "children",
+        "infants": "infants",
+        "pets": "pets",
+        "maxResults": "maxResults",
+        "currency": "currency",
+        "priceMin": "priceMin",
+        "priceMax": "priceMax",
+        "minBedrooms": "minBedrooms",
+        "minBeds": "minBeds",
+        "minBathrooms": "minBathrooms"
+      }
+    },
+    "booking": {
+      "actor": "deepmine/booking-hotels-rust",
+      "fields": {
+        "search": "search",
+        "checkIn": "checkIn",
+        "checkOut": "checkOut",
+        "flexWindow": "flexWindow",
+        "adults": "adults",
+        "children": "children",
+        "rooms": "rooms",
+        "maxItems": "maxItems",
+        "currency": "currency",
+        "language": "language",
+        "sortBy": "sortBy",
+        "minScore": "minScore",
+        "minMaxPrice": "minMaxPrice"
+      }
+    },
+    "tripadvisor": {
+      "actor": "deepmine/tripadvisor-scraper-rust",
+      "fields": {}
+    }
+  },
+  "bookingPropertyTypes": {
+    "none": "any",
+    "Hotels": "204",
+    "Apartments": "201",
+    "Holiday homes": "220",
+    "Hostels": "203",
+    "Bed and breakfasts": "208",
+    "Guest houses": "216",
+    "Resorts": "206",
+    "Villas": "213",
+    "Motels": "205"
+  }
+}

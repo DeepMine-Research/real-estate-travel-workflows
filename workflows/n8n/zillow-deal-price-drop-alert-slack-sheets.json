@@ -1,0 +1,343 @@
+{
+  "name": "Zillow New Listings and Price Cuts to Slack and Sheets",
+  "nodes": [
+    {
+      "id": "ee5d44a6-5015-4619-a101-000000000001",
+      "name": "Zillow Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const spreadsheetId = 'REPLACE_WITH_SPREADSHEET_ID';\nconst slackChannelId = 'REPLACE_WITH_SLACK_CHANNEL_ID';\nif ([spreadsheetId, slackChannelId].some((value) => !value || value.startsWith('REPLACE_'))) {\n  throw new Error('Set the spreadsheet and Slack channel IDs in Zillow Settings.');\n}\nreturn [{ json: { spreadsheetId, slackChannelId } }];"
+      }
+    },
+    {
+      "id": "ee5d44a6-5015-4619-a101-000000000002",
+      "name": "Search Zillow",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/deepmine~zillow-scraper/run-sync-get-dataset-items?timeout=240",
+        "jsonBody": "{\n  \"locations\": [\n    \"Austin, TX\"\n  ],\n  \"listingType\": \"forSale\",\n  \"maxResults\": 50,\n  \"maxPrice\": 600000,\n  \"minBeds\": 2,\n  \"includeDetails\": false\n}",
+        "options": {
+          "timeout": 270000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "ee5d44a6-5015-4619-a101-000000000003",
+      "name": "Read Listings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Zillow Settings').first().json.spreadsheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Listings",
+          "mode": "name"
+        },
+        "operation": "read",
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "UNFORMATTED_VALUE"
+            }
+          }
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "ee5d44a6-5015-4619-a101-000000000004",
+      "name": "Compare Zillow Listings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const rows = $('Search Zillow').first().json.body;\nif (!Array.isArray(rows)) throw new Error('Zillow did not return a dataset array.');\n\nconst idOf = (value) => typeof value === 'string' && /^[0-9]+$/.test(value.trim())\n  ? value.trim() : Number.isSafeInteger(value) && value > 0 ? String(value) : '';\nconst priceOf = (value) => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;\nconst priceFromSheet = (value) => typeof value === 'string' && /^[0-9]+(?:\\.[0-9]+)?$/.test(value.trim())\n  ? priceOf(Number(value)) : priceOf(value);\nconst prior = new Map($input.all().flatMap(({ json }) => {\n  const id = typeof json.zpid === 'string' && json.zpid.startsWith('zpid:')\n    ? idOf(json.zpid.slice(5)) : idOf(json.zpid);\n  return id ? [[id, priceFromSheet(json.price_usd)]] : [];\n}));\nconst money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });\nconst seen = new Set();\nconst alerts = [];\nconst snapshots = [];\nconst observed_at = new Date().toISOString();\nfunction propertyUrl(value) {\n  // Keep links on Zillow and strip query strings before sharing them.\n  return typeof value === 'string'\n    ? (value.match(/^https:\\/\\/(?:www\\.)?zillow\\.com\\/[^\\s?<>&#]+/i)?.[0] ?? '') : '';\n}\nfunction safeSlack(text) {\n  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');\n}\n\nfor (const row of rows) {\n  if (row?.noResults || (row?.status !== 'For sale' && row?.status !== 'Coming soon')) continue;\n  const zpid = idOf(row.zpid);\n  if (!zpid || seen.has(zpid)) continue;\n  seen.add(zpid);\n  const current = priceOf(row.priceUsd);\n  const previous = prior.get(zpid) ?? null;\n  const address = typeof row.address === 'string' ? row.address.trim().slice(0, 300) : '';\n  const url = propertyUrl(row.propertyUrl);\n  const listing = { zpid: 'zpid:' + zpid, address, url, price_usd: current ?? previous ?? '', observed_at };\n  snapshots.push(listing);\n  if (!prior.size) continue; // Seed an empty tracker without sending a batch of alerts.\n  let event;\n  if (!prior.has(zpid)) event = 'new_listing';\n  else if (previous !== null && current !== null && current < previous) event = 'price_drop';\n  else continue;\n\n  const label = safeSlack(address || 'Zillow property ' + zpid);\n  const link = url && !url.includes('|') ? '<' + url + '|' + label.replaceAll('|', '/') + '>' : label;\n  const message = event === 'new_listing'\n    ? 'New Zillow listing: ' + link + (current === null ? '' : ' at ' + money.format(current))\n    : 'Zillow price cut: ' + link + ' from ' + money.format(previous) + ' to ' + money.format(current);\n  alerts.push({\n    message,\n    row: { ...listing, event, previous_price_usd: previous ?? '', price_usd: current ?? '' },\n  });\n}\nreturn [{ json: { alerts, snapshots } }];"
+      }
+    },
+    {
+      "id": "ee5d44a6-5015-4619-a101-000000000005",
+      "name": "Expand Alerts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        -200
+      ],
+      "parameters": {
+        "jsCode": "return $input.first().json.alerts.map(({ row }) => ({ json: row }));"
+      }
+    },
+    {
+      "id": "ee5d44a6-5015-4619-a101-000000000006",
+      "name": "Append Alerts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1440,
+        -200
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Zillow Settings').first().json.spreadsheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Alerts",
+          "mode": "name"
+        },
+        "operation": "append",
+        "columns": {
+          "mappingMode": "autoMapInputData"
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "error"
+        }
+      }
+    },
+    {
+      "id": "ee5d44a6-5015-4619-a101-000000000007",
+      "name": "Post Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "messageType": "text",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $('Zillow Settings').first().json.slackChannelId }}",
+          "mode": "id"
+        },
+        "text": "={{ $('Compare Zillow Listings').first().json.alerts[$itemIndex].message }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "unfurl_links": false,
+          "unfurl_media": false
+        }
+      }
+    },
+    {
+      "id": "ee5d44a6-5015-4619-a101-000000000008",
+      "name": "Expand Snapshots",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        200
+      ],
+      "parameters": {
+        "jsCode": "return $input.first().json.snapshots.map((json) => ({ json }));"
+      }
+    },
+    {
+      "id": "ee5d44a6-5015-4619-a101-000000000009",
+      "name": "Save Latest Listings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1440,
+        200
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Zillow Settings').first().json.spreadsheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Listings",
+          "mode": "name"
+        },
+        "operation": "appendOrUpdate",
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "zpid"
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "error"
+        }
+      }
+    },
+    {
+      "id": "ee5d44a6-5015-4619-a101-000000000010",
+      "name": "Daily Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ee5d44a6-5015-4619-a101-000000000011",
+      "name": "Run Manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Daily Schedule": {
+      "main": [
+        [
+          {
+            "node": "Zillow Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Manually": {
+      "main": [
+        [
+          {
+            "node": "Zillow Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zillow Settings": {
+      "main": [
+        [
+          {
+            "node": "Search Zillow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Zillow": {
+      "main": [
+        [
+          {
+            "node": "Read Listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Listings": {
+      "main": [
+        [
+          {
+            "node": "Compare Zillow Listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare Zillow Listings": {
+      "main": [
+        [
+          {
+            "node": "Expand Alerts",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Expand Snapshots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expand Alerts": {
+      "main": [
+        [
+          {
+            "node": "Append Alerts",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Post Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expand Snapshots": {
+      "main": [
+        [
+          {
+            "node": "Save Latest Listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "executionTimeout": 600
+  },
+  "active": false
+}

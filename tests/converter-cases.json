@@ -1,0 +1,407 @@
+{
+  "positive": [
+    {
+      "name": "Zillow search links preserve query",
+      "profile": "zillow-scraper",
+      "source": {
+        "searchUrls": [
+          {
+            "url": "https://www.zillow.com/austin-tx/?searchQueryState=%7B%22isMapVisible%22%3Atrue%7D",
+            "userData": {
+              "label": "sample"
+            }
+          }
+        ],
+        "resultsLimit": 25,
+        "extractionMethod": "PAGINATION_WITH_ZOOM_IN"
+      },
+      "input": {
+        "searchUrls": [
+          "https://www.zillow.com/austin-tx/?searchQueryState=%7B%22isMapVisible%22%3Atrue%7D"
+        ],
+        "maxResults": 25
+      },
+      "warningFragments": [
+        "request metadata",
+        "extractionMethod"
+      ]
+    },
+    {
+      "name": "ZIP rentals preserve leading zero and monthly price",
+      "profile": "zillow-zip-search",
+      "source": {
+        "zipCodes": [
+          "07306"
+        ],
+        "forSaleByAgent": false,
+        "forRent": true,
+        "sold": false,
+        "resultsLimit": 20,
+        "priceMax": 3000,
+        "daysOnZillow": ""
+      },
+      "input": {
+        "locations": [
+          "07306"
+        ],
+        "listingType": "forRent",
+        "maxResults": 20,
+        "maxPrice": 3000,
+        "daysOnZillow": "any"
+      },
+      "warningFragments": []
+    },
+    {
+      "name": "ZIP owner listings",
+      "profile": "zillow-zip-search",
+      "source": {
+        "zipCodes": [
+          "78704"
+        ],
+        "forSaleByAgent": false,
+        "forSaleByOwner": true,
+        "resultsLimit": 5
+      },
+      "input": {
+        "locations": [
+          "78704"
+        ],
+        "listingType": "forSale",
+        "maxResults": 5,
+        "fsbo": true
+      },
+      "warningFragments": []
+    },
+    {
+      "name": "ZIP sold homes",
+      "profile": "zillow-zip-search",
+      "source": {
+        "zipCodes": [
+          "78704"
+        ],
+        "forSaleByAgent": false,
+        "sold": true,
+        "daysOnZillow": "6m"
+      },
+      "input": {
+        "locations": [
+          "78704"
+        ],
+        "listingType": "sold",
+        "daysOnZillow": "6m"
+      },
+      "warningFragments": []
+    },
+    {
+      "name": "ZIP agent categories need review",
+      "profile": "zillow-zip-search",
+      "source": {
+        "zipCodes": [
+          "78704"
+        ],
+        "forSaleByAgent": true,
+        "priceMin": 0
+      },
+      "input": {
+        "locations": [
+          "78704"
+        ],
+        "listingType": "forSale",
+        "minPrice": 0
+      },
+      "warningFragments": [
+        "categories may differ"
+      ]
+    },
+    {
+      "name": "Airbnb dated search and locale conversion",
+      "profile": "airbnb",
+      "source": {
+        "locationQueries": [
+          "Lisbon, Portugal"
+        ],
+        "checkIn": "30 days",
+        "checkOut": "33 days",
+        "adults": 2,
+        "children": 0,
+        "maxResults": 10,
+        "locale": "en-US",
+        "currency": "USD",
+        "customFilter": true
+      },
+      "input": {
+        "locationQueries": [
+          "Lisbon, Portugal"
+        ],
+        "checkIn": "30 days",
+        "checkOut": "33 days",
+        "adults": 2,
+        "children": 0,
+        "maxResults": 10,
+        "locale": "en",
+        "currency": "USD"
+      },
+      "warningFragments": [
+        "customFilter"
+      ]
+    },
+    {
+      "name": "Airbnb URL-only input fills required field",
+      "profile": "airbnb",
+      "source": {
+        "startUrls": [
+          {
+            "url": "https://www.airbnb.com/rooms/13241983"
+          }
+        ]
+      },
+      "input": {
+        "locationQueries": [
+          "https://www.airbnb.com/rooms/13241983"
+        ]
+      },
+      "warningFragments": []
+    },
+    {
+      "name": "Booking search converts star and property filters",
+      "profile": "booking",
+      "source": {
+        "search": "Lisbon",
+        "checkIn": "2027-04-10",
+        "checkOut": "2027-04-12",
+        "maxItems": 8,
+        "rooms": 1,
+        "propertyType": "Apartments",
+        "starsCountFilter": "4",
+        "minScore": "8",
+        "extractAdditionalHotelData": true
+      },
+      "input": {
+        "search": "Lisbon",
+        "checkIn": "2027-04-10",
+        "checkOut": "2027-04-12",
+        "maxItems": 8,
+        "rooms": 1,
+        "propertyType": "201",
+        "starsCountFilter": [
+          "4"
+        ],
+        "minScore": "8",
+        "sortBy": "distance_from_search",
+        "includeDetails": true,
+        "includeHotelPage": true
+      },
+      "warningFragments": []
+    },
+    {
+      "name": "Booking retains encoded search filters",
+      "profile": "booking",
+      "source": {
+        "startUrls": [
+          {
+            "url": "https://www.booking.com/searchresults.html?ss=Lisbon&nflt=class%3D4"
+          }
+        ],
+        "starsCountFilter": "any",
+        "minMaxPrice": "80-200"
+      },
+      "input": {
+        "startUrls": [
+          {
+            "url": "https://www.booking.com/searchresults.html?ss=Lisbon&nflt=class%3D4"
+          }
+        ],
+        "includeDetails": false,
+        "includeHotelPage": false,
+        "minMaxPrice": "80-200"
+      },
+      "warningFragments": []
+    },
+    {
+      "name": "Tripadvisor query and search URL",
+      "profile": "tripadvisor",
+      "source": {
+        "query": "Marina Bay Sands Singapore",
+        "startUrls": [
+          {
+            "url": "https://www.tripadvisor.com/Search?q=Gardens+by+the+Bay"
+          }
+        ],
+        "maxItemsPerQuery": 10,
+        "includePriceOffers": true
+      },
+      "input": {
+        "mode": "search",
+        "searchQueries": [
+          "Marina Bay Sands Singapore",
+          "Gardens by the Bay"
+        ],
+        "maxSearchResults": 10
+      },
+      "warningFragments": [
+        "does not crawl",
+        "includePriceOffers"
+      ]
+    },
+    {
+      "name": "Tripadvisor place URLs go to reviews",
+      "profile": "tripadvisor",
+      "source": {
+        "startUrls": [
+          {
+            "url": "https://www.tripadvisor.com/Hotel_Review-g294265-d1770798-Reviews-Marina_Bay_Sands-Singapore.html"
+          }
+        ],
+        "maxItemsPerQuery": 2
+      },
+      "input": {
+        "mode": "reviews",
+        "startUrls": [
+          {
+            "url": "https://www.tripadvisor.com/Hotel_Review-g294265-d1770798-Reviews-Marina_Bay_Sands-Singapore.html"
+          }
+        ],
+        "maxReviewsPerPlace": 10
+      },
+      "warningFragments": [
+        "produce reviews",
+        "was a place limit"
+      ]
+    }
+  ],
+  "negative": [
+    {
+      "profile": "zillow-scraper",
+      "source": {"searchUrls": ["https://www.zillow.com/homedetails/Example/123_zpid/"]},
+      "error": "Use a Zillow search URL"
+    },
+    {
+      "profile": "zillow-scraper",
+      "source": {
+        "searchUrls": [
+          {
+            "url": "https://www.zillow.com.example.org/austin-tx/"
+          }
+        ]
+      },
+      "error": "unsupported URL"
+    },
+    {
+      "profile": "zillow-scraper",
+      "source": {
+        "searchUrls": [
+          "https://www.zillow.com/austin-tx/"
+        ],
+        "resultsLimit": 0
+      },
+      "error": "below its minimum"
+    },
+    {
+      "profile": "zillow-zip-search",
+      "source": {
+        "zipCodes": [
+          7306
+        ]
+      },
+      "error": "five-digit ZIP"
+    },
+    {
+      "profile": "zillow-zip-search",
+      "source": {
+        "zipCodes": [
+          "07306"
+        ],
+        "forSaleByAgent": true,
+        "forRent": true
+      },
+      "error": "Select one listing type"
+    },
+    {
+      "profile": "airbnb",
+      "source": {
+        "locationQueries": []
+      },
+      "error": "Provide locationQueries"
+    },
+    {
+      "profile": "airbnb",
+      "source": {
+        "locationQueries": [
+          "Lisbon"
+        ],
+        "adults": 17
+      },
+      "error": "above its maximum"
+    },
+    {
+      "profile": "airbnb",
+      "source": {
+        "locationQueries": [
+          "Lisbon"
+        ],
+        "currency": "XXX"
+      },
+      "error": "no supported value"
+    },
+    {
+      "profile": "booking",
+      "source": {
+        "search": "Lisbon",
+        "propertyType": "Boats"
+      },
+      "error": "no equivalent"
+    },
+    {
+      "profile": "booking",
+      "source": {
+        "search": "Lisbon",
+        "minScore": "8.4"
+      },
+      "error": "no supported value"
+    },
+    {
+      "profile": "booking",
+      "source": {
+        "search": "Lisbon",
+        "minMaxPrice": "100+"
+      },
+      "error": "closed range"
+    },
+    {
+      "profile": "booking",
+      "source": {
+        "startUrls": [
+          "https://www.booking.com/mywishlist.html"
+        ]
+      },
+      "error": "Shared lists"
+    },
+    {
+      "profile": "tripadvisor",
+      "source": {
+        "query": "Lisbon",
+        "maxItemsPerQuery": 21
+      },
+      "error": "above its maximum"
+    },
+    {
+      "profile": "tripadvisor",
+      "source": {
+        "query": "Lisbon",
+        "startUrls": [
+          "https://www.tripadvisor.com/Hotel_Review-g294265-d1770798-Reviews-Marina_Bay_Sands-Singapore.html"
+        ]
+      },
+      "error": "Split mixed inputs"
+    },
+    {
+      "profile": "tripadvisor",
+      "source": {
+        "startUrls": [
+          "https://www.tripadvisor.com/Tourism-g189158-Lisbon-Vacations.html"
+        ]
+      },
+      "error": "specific place URL"
+    }
+  ]
+}

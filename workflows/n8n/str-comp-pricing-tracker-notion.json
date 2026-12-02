@@ -1,0 +1,301 @@
+{
+  "name": "Airbnb and Booking.com Comp Prices to Notion",
+  "nodes": [
+    {
+      "id": "8acdde7a-5541-40ac-b102-000000000001",
+      "name": "Stay Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const market = 'Lisbon, Portugal';\nconst adults = 2;\nconst currency = 'USD';\nconst startInDays = 30;\nconst nights = 3;\nconst notionDataSourceId = 'REPLACE_WITH_NOTION_DATA_SOURCE_ID';\n\nif (!/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.test(notionDataSourceId)) {\n  throw new Error('Set your Notion data source ID in Stay Settings.');\n}\nif (!market.trim() || !Number.isInteger(startInDays) || startInDays < 1 ||\n    !Number.isInteger(nights) || nights < 1 || !Number.isInteger(adults) || adults < 1 || adults > 16) {\n  throw new Error('Set a market, positive date offsets, and 1 to 16 adults.');\n}\nconst now = Date.now();\nconst date = (offset) => new Date(now + offset * 86_400_000).toISOString().slice(0, 10);\nconst checkIn = date(startInDays);\nconst checkOut = date(startInDays + nights);\nconst stay = { checkIn, checkOut, adults, currency };\nreturn [{ json: {\n  market, notionDataSourceId, nights, ...stay,\n  airbnbInput: { ...stay, locationQueries: [market], roomType: 'entire',\n    maxResults: 10, includeDetails: false, includeTaxesAndFees: true },\n  bookingInput: { ...stay, search: market, propertyType: '201', rooms: 1, maxItems: 10 },\n} }];"
+      }
+    },
+    {
+      "id": "8acdde7a-5541-40ac-b102-000000000002",
+      "name": "Search Airbnb",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/deepmine~airbnb-scraper/run-sync-get-dataset-items?timeout=240",
+        "jsonBody": "={{ $json.airbnbInput }}",
+        "options": {
+          "timeout": 270000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "8acdde7a-5541-40ac-b102-000000000003",
+      "name": "Search Booking.com",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/deepmine~booking-hotel-prices/run-sync-get-dataset-items?timeout=240",
+        "jsonBody": "={{ $('Stay Settings').first().json.bookingInput }}",
+        "options": {
+          "timeout": 270000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "8acdde7a-5541-40ac-b102-000000000004",
+      "name": "Normalize Quotes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const stay = $('Stay Settings').first().json;\nconst feeds = [\n  ['Airbnb', $('Search Airbnb').first().json.body],\n  ['Booking.com', $('Search Booking.com').first().json.body],\n];\nconst positive = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;\nconst perNight = (value) => value === null ? null : Math.round(value / stay.nights * 100) / 100;\nconst rated = (v, scale) => positive(v) !== null && v <= scale ? v : null;\nconst text = (v) => typeof v === 'string' ? v.trim() : '';\nconst seen = new Set();\nconst out = [];\nconst observedAt = new Date().toISOString();\n\nfor (const [source, rows] of feeds) {\n  if (!Array.isArray(rows)) throw new Error(source + ' did not return a dataset array.');\n  for (const row of rows) {\n    if (!row || row.isAvailable === false || row.checkIn !== stay.checkIn ||\n        row.checkOut !== stay.checkOut || row.currency !== stay.currency) continue;\n    const airbnb = source === 'Airbnb';\n    if (!airbnb && ((row.adults != null && row.adults !== stay.adults) ||\n        (row.roomsBooked != null && row.roomsBooked !== 1) || (row.children != null && row.children !== 0))) continue;\n    const siteId = airbnb ? row.id : row.hotelId;\n    const id = typeof siteId === 'string' && /^[0-9]+$/.test(siteId)\n      ? siteId : Number.isSafeInteger(siteId) && siteId > 0 ? String(siteId) : '';\n    if (!id) continue;\n    const key = [source, id, stay.checkIn, stay.checkOut, stay.adults, stay.currency].join(':');\n    if (seen.has(key)) continue;\n\n    const nightlyRate = airbnb ? positive(row.pricePerNight) : perNight(positive(row.price));\n    const nightlyWithFees = perNight(positive(airbnb ? row.totalPrice : row.priceWithTaxes));\n    const rating = rated(row.rating, airbnb ? 5 : 10);\n    const ratingOutOf10 = rating === null ? null : airbnb ? rating * 2 : rating;\n    if (nightlyRate === null && nightlyWithFees === null && ratingOutOf10 === null) continue;\n\n    const sourceUrl = text(row.url);\n    const url = /^https:\\/\\/(?:[^./]+\\.)?(?:airbnb\\.com|booking\\.com)\\//i.test(sourceUrl) ? sourceUrl : null;\n    const name = text(row.name).slice(0, 250) || source + ' ' + id;\n    seen.add(key);\n    out.push({ json: {\n      key,\n      properties: {\n        Name: { title: [{ text: { content: name } }] },\n        Key: { rich_text: [{ text: { content: key } }] },\n        Source: { rich_text: [{ text: { content: source } }] },\n        Market: { rich_text: [{ text: { content: stay.market } }] },\n        Currency: { rich_text: [{ text: { content: stay.currency } }] },\n        'Nightly rate': { number: nightlyRate },\n        'Nightly with fees': { number: nightlyWithFees },\n        'Rating out of 10': { number: ratingOutOf10 },\n        Adults: { number: stay.adults },\n        'Check in': { date: { start: stay.checkIn } },\n        'Check out': { date: { start: stay.checkOut } },\n        'Observed at': { date: { start: observedAt } },\n        URL: { url },\n      },\n    } });\n  }\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "8acdde7a-5541-40ac-b102-000000000005",
+      "name": "Find Notion Row",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2025-09-03"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 400
+            }
+          }
+        },
+        "method": "POST",
+        "url": "=https://api.notion.com/v1/data_sources/{{ $('Stay Settings').first().json.notionDataSourceId }}/query",
+        "jsonBody": "={{ { page_size: 2, filter: { property: 'Key', rich_text: { equals: $json.key } } } }}"
+      }
+    },
+    {
+      "id": "8acdde7a-5541-40ac-b102-000000000006",
+      "name": "Prepare Notion Upsert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const pagesUrl = 'https://api.notion.com/v1/pages';\nconst sourceId = $('Stay Settings').first().json.notionDataSourceId;\nreturn $input.all().map(({ json }, index) => {\n  const quote = $('Normalize Quotes').itemMatching(index).json;\n  if (!Array.isArray(json.results)) throw new Error('Notion did not return a results array.');\n  if (json.results.length > 1 || json.has_more) {\n    throw new Error('More than one Notion row has key ' + quote.key + '. Remove the duplicate before retrying.');\n  }\n  if (json.results.length) {\n    const id = json.results[0]?.id;\n    if (typeof id !== 'string' || !/^[a-f0-9-]{32,36}$/i.test(id)) throw new Error('Notion returned an invalid page ID.');\n    return { json: { method: 'PATCH', url: pagesUrl + '/' + id, body: { properties: quote.properties } },\n      pairedItem: { item: index } };\n  }\n  return { json: { method: 'POST', url: pagesUrl, body: {\n    parent: { type: 'data_source_id', data_source_id: sourceId },\n    properties: quote.properties,\n  } }, pairedItem: { item: index } };\n});"
+      }
+    },
+    {
+      "id": "8acdde7a-5541-40ac-b102-000000000007",
+      "name": "Create or Update Notion Row",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2025-09-03"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 400
+            }
+          }
+        },
+        "method": "={{ $json.method }}",
+        "url": "={{ $json.url }}",
+        "jsonBody": "={{ $json.body }}"
+      }
+    },
+    {
+      "id": "8acdde7a-5541-40ac-b102-000000000008",
+      "name": "Daily Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8acdde7a-5541-40ac-b102-000000000009",
+      "name": "Run Manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Daily Schedule": {
+      "main": [
+        [
+          {
+            "node": "Stay Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Manually": {
+      "main": [
+        [
+          {
+            "node": "Stay Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stay Settings": {
+      "main": [
+        [
+          {
+            "node": "Search Airbnb",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Airbnb": {
+      "main": [
+        [
+          {
+            "node": "Search Booking.com",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Booking.com": {
+      "main": [
+        [
+          {
+            "node": "Normalize Quotes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Quotes": {
+      "main": [
+        [
+          {
+            "node": "Find Notion Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Notion Row": {
+      "main": [
+        [
+          {
+            "node": "Prepare Notion Upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Notion Upsert": {
+      "main": [
+        [
+          {
+            "node": "Create or Update Notion Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "executionTimeout": 900
+  },
+  "active": false
+}

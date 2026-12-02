@@ -1,0 +1,10 @@
+{
+  "name": "real-estate-travel-examples",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "apify-client": "^2.12.0"
+  }
+}
