@@ -5,9 +5,10 @@ const day = (offset) => new Date(now + offset * 86_400_000).toISOString().slice(
 
 function buildRuns(location, placeUrl) {
   return [
-    { actor: 'deepmine/booking-hotel-prices', input: {
+    { actor: 'deepmine/booking-hotels-rust', input: {
       search: location, checkIn: day(30), checkOut: day(33),
       adults: 2, rooms: 1, maxItems: 10, currency: 'USD',
+      includeDetails: false, includeHotelPage: false,
     } },
     { actor: 'deepmine/tripadvisor-scraper-rust', input: {
       mode: 'reviews', startUrls: [{ url: placeUrl }],

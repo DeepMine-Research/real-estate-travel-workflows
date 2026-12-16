@@ -119,7 +119,7 @@ const byName = (value) => ({ __rl: true, value, mode: 'name' });
     builder('Airbnb and Booking.com Comp Prices to Notion', '8acdde7a-5541-40ac-b102-', 900);
   const settings = js('Stay Settings', 'stay-settings', 1, 0);
   const airbnb = actor('Search Airbnb', 'airbnb-scraper', '={{ $json.airbnbInput }}', 2, 0);
-  const booking = actor('Search Booking.com', 'booking-hotel-prices',
+  const booking = actor('Search Booking.com', 'booking-hotels-rust',
     "={{ $('Stay Settings').first().json.bookingInput }}", 3, 0);
   const rates = js('Normalize Quotes', 'normalize-quotes', 4, 0);
   const notion = {

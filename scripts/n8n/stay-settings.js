@@ -22,5 +22,6 @@ return [{ json: {
   market, notionDataSourceId, nights, ...stay,
   airbnbInput: { ...stay, locationQueries: [market], roomType: 'entire',
     maxResults: 10, includeDetails: false, includeTaxesAndFees: true },
-  bookingInput: { ...stay, search: market, propertyType: '201', rooms: 1, maxItems: 10 },
+  bookingInput: { ...stay, search: market, propertyType: '201', rooms: 1, maxItems: 10,
+    includeDetails: false, includeHotelPage: false },
 } }];

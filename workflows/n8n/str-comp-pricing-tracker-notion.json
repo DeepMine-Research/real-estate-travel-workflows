@@ -11,7 +11,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const market = 'Lisbon, Portugal';\nconst adults = 2;\nconst currency = 'USD';\nconst startInDays = 30;\nconst nights = 3;\nconst notionDataSourceId = 'REPLACE_WITH_NOTION_DATA_SOURCE_ID';\n\nif (!/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.test(notionDataSourceId)) {\n  throw new Error('Set your Notion data source ID in Stay Settings.');\n}\nif (!market.trim() || !Number.isInteger(startInDays) || startInDays < 1 ||\n    !Number.isInteger(nights) || nights < 1 || !Number.isInteger(adults) || adults < 1 || adults > 16) {\n  throw new Error('Set a market, positive date offsets, and 1 to 16 adults.');\n}\nconst now = Date.now();\nconst date = (offset) => new Date(now + offset * 86_400_000).toISOString().slice(0, 10);\nconst checkIn = date(startInDays);\nconst checkOut = date(startInDays + nights);\nconst stay = { checkIn, checkOut, adults, currency };\nreturn [{ json: {\n  market, notionDataSourceId, nights, ...stay,\n  airbnbInput: { ...stay, locationQueries: [market], roomType: 'entire',\n    maxResults: 10, includeDetails: false, includeTaxesAndFees: true },\n  bookingInput: { ...stay, search: market, propertyType: '201', rooms: 1, maxItems: 10 },\n} }];"
+        "jsCode": "const market = 'Lisbon, Portugal';\nconst adults = 2;\nconst currency = 'USD';\nconst startInDays = 30;\nconst nights = 3;\nconst notionDataSourceId = 'REPLACE_WITH_NOTION_DATA_SOURCE_ID';\n\nif (!/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.test(notionDataSourceId)) {\n  throw new Error('Set your Notion data source ID in Stay Settings.');\n}\nif (!market.trim() || !Number.isInteger(startInDays) || startInDays < 1 ||\n    !Number.isInteger(nights) || nights < 1 || !Number.isInteger(adults) || adults < 1 || adults > 16) {\n  throw new Error('Set a market, positive date offsets, and 1 to 16 adults.');\n}\nconst now = Date.now();\nconst date = (offset) => new Date(now + offset * 86_400_000).toISOString().slice(0, 10);\nconst checkIn = date(startInDays);\nconst checkOut = date(startInDays + nights);\nconst stay = { checkIn, checkOut, adults, currency };\nreturn [{ json: {\n  market, notionDataSourceId, nights, ...stay,\n  airbnbInput: { ...stay, locationQueries: [market], roomType: 'entire',\n    maxResults: 10, includeDetails: false, includeTaxesAndFees: true },\n  bookingInput: { ...stay, search: market, propertyType: '201', rooms: 1, maxItems: 10,\n    includeDetails: false, includeHotelPage: false },\n} }];"
       }
     },
     {
@@ -57,7 +57,7 @@
         "sendBody": true,
         "specifyBody": "json",
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/deepmine~booking-hotel-prices/run-sync-get-dataset-items?timeout=240",
+        "url": "https://api.apify.com/v2/acts/deepmine~booking-hotels-rust/run-sync-get-dataset-items?timeout=240",
         "jsonBody": "={{ $('Stay Settings').first().json.bookingInput }}",
         "options": {
           "timeout": 270000,

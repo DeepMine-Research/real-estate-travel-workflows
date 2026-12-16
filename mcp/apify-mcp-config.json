@@ -2,7 +2,7 @@
   "mcpServers": {
     "real-estate-travel-workflows": {
       "type": "http",
-      "url": "https://mcp.apify.com/?tools=fetch-actor-details,call-actor,get-dataset-items,deepmine/zillow-scraper,deepmine/zillow-rentals-scraper,deepmine/zillow-property-details-scraper,deepmine/airbnb-scraper,deepmine/airbnb-listing-scraper,deepmine/airbnb-reviews-scraper,deepmine/booking-hotels-rust,deepmine/booking-hotel-prices,deepmine/booking-reviews-rust,deepmine/tripadvisor-scraper-rust,deepmine/tripadvisor-attraction-reviews,deepmine/google-hotels-scraper,deepmine/agoda-reviews-rust,deepmine/tripcom-reviews-rust,deepmine/zoover-reviews-rust"
+      "url": "https://mcp.apify.com/?tools=fetch-actor-details,call-actor,get-dataset-items,deepmine/zillow-scraper,deepmine/zillow-rentals-scraper,deepmine/zillow-property-details-scraper,deepmine/airbnb-scraper,deepmine/airbnb-listing-scraper,deepmine/airbnb-reviews-scraper,deepmine/booking-hotels-rust,deepmine/booking-reviews-rust,deepmine/tripadvisor-scraper-rust,deepmine/google-hotels-scraper,deepmine/agoda-reviews-rust,deepmine/tripcom-reviews-rust,deepmine/zoover-reviews-rust"
     }
   }
 }

@@ -20,11 +20,9 @@ Open an Apify Store listing and select **Input** to see all fields, choices, and
 | [Airbnb Scraper](https://apify.com/deepmine/airbnb-scraper) | Find stays and compare prices for specific dates. | `locationQueries`, `checkIn`, `checkOut` |
 | [Airbnb Listing Scraper](https://apify.com/deepmine/airbnb-listing-scraper) | Monitor known Airbnb rooms. | `startUrls` or `listingIds` |
 | [Airbnb Reviews Scraper](https://apify.com/deepmine/airbnb-reviews-scraper) | Track recent guest reviews for a listing. | `listingIds`, `maxReviewsPerListing` |
-| [Booking.com Hotels Search Scraper](https://apify.com/deepmine/booking-hotels-rust) | Search by destination or read a hotel page. | `search` or `startUrls` |
-| [Booking.com Hotel Prices Scraper](https://apify.com/deepmine/booking-hotel-prices) | Compare whole-stay quotes, including available taxes and fees. | `search`, `checkIn`, `checkOut` |
+| [Booking.com Hotels Search Scraper](https://apify.com/deepmine/booking-hotels-rust) | Search by destination and dates for whole-stay quotes with taxes, or read a hotel page. | `search`, `checkIn`, `checkOut`, or `startUrls` |
 | [Booking.com Reviews Scraper](https://apify.com/deepmine/booking-reviews-rust) | Read reviews for known hotels. | `startUrls`, `cutoffDate` |
-| [Tripadvisor Scraper](https://apify.com/deepmine/tripadvisor-scraper-rust) | Search for places or read their reviews. | `searchQueries` in search mode; `startUrls` in reviews mode |
-| [Tripadvisor Attraction Reviews](https://apify.com/deepmine/tripadvisor-attraction-reviews) | Track reviews of attractions and tours. | `startUrls`, `lastReviewDate` |
+| [Tripadvisor Scraper](https://apify.com/deepmine/tripadvisor-scraper-rust) | Search for places or read reviews of hotels, restaurants, attractions and tours. | `searchQueries` in search mode; `startUrls` in reviews mode |
 | [Google Hotels Scraper](https://apify.com/deepmine/google-hotels-scraper) | Compare hotel listings and available offers. | `locations`, `includeOffers` |
 | [Agoda Reviews Scraper](https://apify.com/deepmine/agoda-reviews-rust) | Read guest reviews for Agoda hotels. | `startUrls`, `maxReviewsPerHotel` |
 | [Trip.com Reviews Scraper](https://apify.com/deepmine/tripcom-reviews-rust) | Read guest reviews for Trip.com hotels. | `startUrls`, `maxReviewsPerHotel` |

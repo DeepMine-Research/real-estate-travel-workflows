@@ -15,7 +15,7 @@ description: Choose Actors for Zillow property searches, Airbnb and Booking.com 
 | Find deals and recent Zillow cuts | `deepmine/zillow-scraper`: `locations`, `listingType: "forSale"`, `maxPrice`, `maxResults`. Use `priceDrop: true` for Zillow’s reduced listings, or compare snapshots by `zpid` for a change since your last observation. |
 | Find rentals or check a known property | `deepmine/zillow-rentals-scraper`: `locations` and `maxRent`; `deepmine/zillow-property-details-scraper`: `properties`. |
 | Compare short-term rentals | `deepmine/airbnb-scraper`: `locationQueries`, `checkIn`, `checkOut`, `adults`, `currency`, `maxResults`. Use `deepmine/airbnb-listing-scraper` for known room IDs. |
-| Monitor Booking.com prices | `deepmine/booking-hotel-prices`: `search`, `checkIn`, `checkOut`, `rooms`, `adults`, `currency`, `maxItems`. |
+| Monitor Booking.com prices | `deepmine/booking-hotels-rust`: `search`, `checkIn`, `checkOut`, `rooms`, `adults`, `currency`, `maxItems`, with `includeDetails: false` and `includeHotelPage: false` for quotes only. |
 | Track hospitality reviews | `deepmine/tripadvisor-scraper-rust`: `mode: "reviews"`, `startUrls`, `lastReviewDate`, `maxReviewsPerPlace`. Use `deepmine/booking-reviews-rust` for reviews of Booking.com hotels. |
 
 Compare like stays: keep dates, guests, currency, and taxes consistent. Booking.com quotes are for the whole stay. Airbnb can show a nightly price as well as a checkout total. Divide the whole-stay totals by the number of nights for a fee-inclusive comparison. Preserve missing values and show the source rating scale.

@@ -9,11 +9,12 @@ import os
 def build_runs(location, place_url):
     today = datetime.now(timezone.utc).date()
     return [
-        {"actor": "deepmine/booking-hotel-prices", "input": {
+        {"actor": "deepmine/booking-hotels-rust", "input": {
             "search": location,
             "checkIn": (today + timedelta(days=30)).isoformat(),
             "checkOut": (today + timedelta(days=33)).isoformat(),
             "adults": 2, "rooms": 1, "maxItems": 10, "currency": "USD",
+            "includeDetails": False, "includeHotelPage": False,
         }},
         {"actor": "deepmine/tripadvisor-scraper-rust", "input": {
             "mode": "reviews", "startUrls": [{"url": place_url}],

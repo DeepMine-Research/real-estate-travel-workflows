@@ -164,7 +164,7 @@ class ContractTests(unittest.TestCase):
 
     def test_quickstarts(self):
         actors = {"zillow": ["deepmine/zillow-scraper"], "airbnb": ["deepmine/airbnb-scraper"],
-                  "hospitality": ["deepmine/booking-hotel-prices", "deepmine/tripadvisor-scraper-rust"]}
+                  "hospitality": ["deepmine/booking-hotels-rust", "deepmine/tripadvisor-scraper-rust"]}
         for example, expected in actors.items():
             scripts = [[sys.executable, f"examples/python/{example}.py"]]
             if NODE:
@@ -198,7 +198,7 @@ class ContractTests(unittest.TestCase):
         command([NODE, "scripts/build-workflows.mjs", "--check"])
         jobs = json.loads(command([NODE, "tests/workflows.test.mjs", "--print-actor-requests"]))
         self.assertCountEqual([job["actor"] for job in jobs],
-                              ["deepmine/zillow-scraper", "deepmine/airbnb-scraper", "deepmine/booking-hotel-prices"])
+                              ["deepmine/zillow-scraper", "deepmine/airbnb-scraper", "deepmine/booking-hotels-rust"])
         for job in jobs:
             self.validate_input(job["actor"], job["input"])
 

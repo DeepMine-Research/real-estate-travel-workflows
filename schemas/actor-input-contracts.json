@@ -172,31 +172,6 @@
       "proxyConfiguration": {"type":"object","default":{"useApifyProxy":true}}
     }
   },
-  "deepmine/booking-hotel-prices": {
-    "type": "object",
-    "properties": {
-      "search": {"type":"string"},
-      "startUrls": {"type":"array"},
-      "checkIn": {"type":"string"},
-      "checkOut": {"type":"string"},
-      "flexWindow": {"type":"string","default":"0","enum":["0","1","2","3","7"]},
-      "adults": {"type":"integer","minimum":1,"default":2},
-      "children": {"type":"integer","minimum":0,"default":0},
-      "childrenAges": {"type":"array"},
-      "rooms": {"type":"integer","minimum":1,"default":1},
-      "currency": {"type":"string","default":"USD"},
-      "maxItems": {"type":"integer","minimum":1},
-      "sortBy": {"type":"string","enum":["popularity","price","bayesian_review_score","class","class_asc","distance_from_search"],"default":"popularity"},
-      "starsCountFilter": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5","unrated"]}},
-      "minScore": {"type":"string","enum":["6","7","8","9"]},
-      "propertyType": {"type":"string","enum":["any","204","201","220","203","208","216","206","213","205"],"default":"any"},
-      "minMaxPrice": {"type":"string"},
-      "includeDetails": {"type":"boolean","default":false},
-      "includeHotelPage": {"type":"boolean","default":false},
-      "language": {"type":"string","default":"en-gb"},
-      "proxyConfiguration": {"type":"object","default":{"useApifyProxy":true}}
-    }
-  },
   "deepmine/booking-reviews-rust": {
     "type": "object",
     "properties": {
@@ -233,26 +208,6 @@
       "includeHotelWebsite": {"type":"boolean","default":true},
       "searchQueries": {"type":"array"},
       "maxSearchResults": {"type":"integer","minimum":1,"maximum":20,"default":10},
-      "locale": {"type":"string","default":"en-US"},
-      "refreshQueryId": {"type":"boolean","default":false},
-      "proxyConfiguration": {"type":"object","default":{"useApifyProxy":true}}
-    }
-  },
-  "deepmine/tripadvisor-attraction-reviews": {
-    "type": "object",
-    "properties": {
-      "startUrls": {"type":"array"},
-      "placeNames": {"type":"array"},
-      "locationIds": {"type":"array"},
-      "location": {"type":"string"},
-      "maxReviewsPerPlace": {"type":"integer","minimum":1,"default":100},
-      "sortBy": {"type":"string","enum":["newest","detailed","insightful","relevant"],"default":"newest"},
-      "lastReviewDate": {"type":"string"},
-      "tripTypes": {"type":"array","items":{"type":"string","enum":["family","couples","solo","business","friends"]}},
-      "reviewRatings": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
-      "reviewsLanguages": {"type":"array"},
-      "reviewsContaining": {"type":"string"},
-      "disableMachineTranslations": {"type":"boolean","default":false},
       "locale": {"type":"string","default":"en-US"},
       "refreshQueryId": {"type":"boolean","default":false},
       "proxyConfiguration": {"type":"object","default":{"useApifyProxy":true}}

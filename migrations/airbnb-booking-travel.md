@@ -28,7 +28,7 @@ Move from [Voyager’s Booking Scraper](https://apify.com/voyager/booking-scrape
 | `extractAdditionalHotelData` | Sets both `includeDetails` and `includeHotelPage`. Both are off in the converted input unless requested. |
 | `minScore`, `minMaxPrice`, `sortBy` | Review unsupported choices. The new Actor accepts score bands `"6"` through `"9"` and closed price ranges such as `"80-200"`. |
 
-The example below keeps the scope to apartments. [Booking.com Hotel Prices Scraper](https://apify.com/deepmine/booking-hotel-prices) is an alternative if you only need quotes. Its `price` and `priceWithTaxes` fields are whole-stay amounts. Divide by the number of nights for a nightly comparison and compare quotes with the same currency, occupancy and fee basis.
+The example below keeps the scope to apartments. If you only need quotes, add `checkIn` and `checkOut` and leave `includeDetails` and `includeHotelPage` off. The `price` and `priceWithTaxes` fields are whole-stay amounts. Divide by the number of nights for a nightly comparison and compare quotes with the same currency, occupancy and fee basis.
 
 ```json
 {"search":"Lisbon","adults":2,"rooms":1,"maxItems":10,"propertyType":"Apartments","starsCountFilter":"4","minScore":"8"}
