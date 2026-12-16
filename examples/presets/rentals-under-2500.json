@@ -1,0 +1,10 @@
+{
+  "locations": [
+    "Denver, CO"
+  ],
+  "listingType": "forRent",
+  "maxPrice": 2500,
+  "minBeds": 2,
+  "maxResults": 25,
+  "includeDetails": false
+}

@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python3 -m pip install -r requirements-dev.txt
+      - run: python3 -m unittest discover -s tests -v
+      - run: node --test tests/workflows.test.mjs
+      - run: node scripts/build-workflows.mjs --check
+      - name: Example scripts compile
+        run: |
+          python3 -m py_compile examples/python/airbnb.py examples/python/hospitality.py examples/python/zillow.py
+          node --check examples/node/airbnb.mjs
+          node --check examples/node/hospitality.mjs
+          node --check examples/node/zillow.mjs
+      - name: README quickstart and input presets
+        run: python3 .github/check_examples.py

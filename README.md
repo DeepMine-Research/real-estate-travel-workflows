@@ -8,6 +8,76 @@ Track Zillow listings and price cuts, compare Airbnb and Booking.com rates, or m
 - [Import a workflow into n8n](workflows/n8n/README.md)
 - [Connect MCP and install the skill](#connect-mcp-and-install-the-skill)
 
+## Copy-paste quickstart
+
+<!-- price-sync: actor=deepmine/zillow-scraper -->
+**Price, checked December 15, 2026:** [Zillow Scraper](https://apify.com/deepmine/zillow-scraper) costs $0.89 on Free and $0.18 on Business per 1,000 properties, with no start fee.
+
+<!-- price-sync: actor=deepmine/zillow-scraper event=property-details -->
+Full property details are optional and add $0.89 on Free and $0.59 on Business per 1,000 properties.
+
+Each snippet runs it by its permanent Actor ID, `E06NkVlxCqCIGPp7M`, which stays the same even if the Actor is renamed. `maxTotalChargeUsd` stops the run at $0.05, well above what this small test costs.
+
+Copy your `APIFY_TOKEN` from the [Apify integrations settings](https://console.apify.com/settings/integrations) first.
+
+**Python** (`pip install "apify-client>=3"`)
+
+```python
+import os
+from decimal import Decimal
+
+from apify_client import ApifyClient
+
+client = ApifyClient(os.environ["APIFY_TOKEN"])
+run = client.actor("E06NkVlxCqCIGPp7M").call(  # Zillow Scraper
+    run_input={
+        "locations": ["Seattle, WA"],
+        "listingType": "forSale",
+        "maxResults": 10,
+        "includeDetails": False,
+    },
+    max_total_charge_usd=Decimal("0.05"),
+)
+for item in client.dataset(run.default_dataset_id).iterate_items():
+    print(item)
+```
+
+**Node.js or TypeScript** (`npm install apify-client`, save as `quickstart.mjs` or `quickstart.ts`)
+
+```typescript
+import { ApifyClient } from 'apify-client';
+
+const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
+const run = await client.actor('E06NkVlxCqCIGPp7M').call( // Zillow Scraper
+  {
+    locations: ['Seattle, WA'],
+    listingType: 'forSale',
+    maxResults: 10,
+    includeDetails: false,
+  },
+  { maxTotalChargeUsd: 0.05 },
+);
+const { items } = await client.dataset(run.defaultDatasetId).listItems();
+console.log(items);
+```
+
+**cURL** (waits for the run, then prints the dataset as JSON)
+
+```bash
+curl -sS -X POST "https://api.apify.com/v2/acts/E06NkVlxCqCIGPp7M/run-sync-get-dataset-items?maxTotalChargeUsd=0.05" \
+  -H "Authorization: Bearer $APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"locations":["Seattle, WA"],"listingType":"forSale","maxResults":10,"includeDetails":false}'
+```
+
+Ready inputs in [examples/presets](examples/presets), each checked against the Actor's input schema on December 15, 2026:
+
+- [`quickstart.json`](examples/presets/quickstart.json): the input above, 10 homes for sale, search fields only.
+- [`recently-sold-30-days.json`](examples/presets/recently-sold-30-days.json): 25 Austin homes sold in the last 30 days.
+- [`rentals-under-2500.json`](examples/presets/rentals-under-2500.json): 25 Denver rentals with 2+ beds under $2,500 a month.
+
+The same ID is on the Actor's **API** tab in Apify Console. The name `deepmine/zillow-scraper` works too (`deepmine~zillow-scraper` in REST URLs).
+
 ## Choose an Actor
 
 Open an Apify Store listing and select **Input** to see all fields, choices, and defaults.
