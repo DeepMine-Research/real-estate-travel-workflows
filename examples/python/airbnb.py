@@ -39,11 +39,16 @@ def main():
     if not token:
         parser.error("Set APIFY_TOKEN or use --dry-run.")
 
-    from apify_client import ApifyClient
+    import apify_client
 
-    client = ApifyClient(token)
+    client = apify_client.ApifyClient(token)
+    # apify-client 3 renamed timeout_secs to run_timeout
+    time_limit = {"timeout_secs": 240} if apify_client.__version__.startswith("2.") else {"run_timeout": timedelta(minutes=4)}
     for job in runs:
-        run = client.actor(job["actor"]).call(run_input=job["input"], timeout_secs=240, logger=None)
+        run = client.actor(job["actor"]).call(run_input=job["input"], logger=None, **time_limit)
+        # apify-client 3 returns the run as an object, older versions as a dict
+        if run is not None and not isinstance(run, dict):
+            run = {"status": run.status, "defaultDatasetId": run.default_dataset_id}
         if not run or run.get("status") != "SUCCEEDED":
             raise SystemExit(f"{job['actor']} did not succeed.")
         for item in client.dataset(run["defaultDatasetId"]).iterate_items():
