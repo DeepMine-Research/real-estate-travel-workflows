@@ -1,5 +1,42 @@
 # Real estate and travel workflows
 
+## Switch from Tri_angle, Maxcopell or Voyager in 10 seconds
+
+**From $0.22/1K Airbnb listings, all-in, $0 start, no login. 4x cheaper than the most used Airbnb scraper on Apify.** Across the six jobs below the gap is 1.9x to 4x. For the first row, change one Actor ID and use the [input converter](migrations/README.md):
+
+```diff
+- run = client.actor("tri_angle/airbnb-scraper").call(run_input=run_input)
++ run = client.actor("deepmine/airbnb-scraper").call(run_input=run_input)
+```
+
+| Job | You use today | Preternix Actor | Starter | Business | Cheaper |
+| --- | --- | --- | ---: | ---: | ---: |
+| Airbnb stays | `tri_angle/airbnb-scraper` | [`deepmine/airbnb-scraper`](https://apify.com/deepmine/airbnb-scraper) | $2.00 to **$0.29** | $1.00 to **$0.22** | **4x** |
+| Airbnb rooms by link | `tri_angle/airbnb-rooms-urls-scraper` | [`deepmine/airbnb-listing-scraper`](https://apify.com/deepmine/airbnb-listing-scraper) | $3.00 to **$1.49** | $1.95 to **$0.99** | **1.9x** |
+| Airbnb reviews | `tri_angle/airbnb-reviews-scraper` | [`deepmine/airbnb-reviews-scraper`](https://apify.com/deepmine/airbnb-reviews-scraper) | $4.10 to **$1.79** | $2.30 to **$1.09** | **2.1x** |
+| Booking.com hotels | `voyager/booking-scraper` | [`deepmine/booking-hotels-rust`](https://apify.com/deepmine/booking-hotels-rust) | $3.90 to **$1.95** | $2.00 to **$0.99** | **2x** |
+| Booking.com reviews | `voyager/booking-reviews-scraper` | [`deepmine/booking-reviews-rust`](https://apify.com/deepmine/booking-reviews-rust) | $1.90 to **$0.95** | $0.90 to **$0.45** | **2x** |
+| Tripadvisor reviews | `maxcopell/tripadvisor-reviews` | [`deepmine/tripadvisor-scraper-rust`](https://apify.com/deepmine/tripadvisor-scraper-rust) | $1.90 to **$0.45** | $0.90 to **$0.33** | **2.7x** |
+
+USD per 1,000 results, Apify Store list prices checked December 22, 2026. "Cheaper" is the smallest gap over the Free, Starter, Scale and Business plans, rounded down. Start fees and add-ons of the other Actors are left out. Zillow Scraper is priced in the quickstart below, and on the Pricing tab of its Store page.
+
+**Input mapping, first row:** keep the locations, dates, guests, currency and `maxResults`. The converter moves Airbnb `startUrls` into `locationQueries` and turns a locale such as `en-US` into `en`.
+
+What you pay on each plan, with a $0 start fee:
+
+| Preternix price per 1,000 | Free | Starter | Scale | Business |
+| --- | ---: | ---: | ---: | ---: |
+| `deepmine/airbnb-scraper` (Airbnb listings) | $0.34 | $0.29 | $0.25 | $0.22 |
+| `deepmine/airbnb-listing-scraper` (listings) | $1.75 | $1.49 | $1.25 | $0.99 |
+| `deepmine/airbnb-reviews-scraper` (reviews) | $2.09 | $1.79 | $1.49 | $1.09 |
+| `deepmine/booking-hotels-rust` (hotels) | $2.49 | $1.95 | $1.45 | $0.99 |
+| `deepmine/booking-reviews-rust` (reviews) | $1.00 | $0.95 | $0.75 | $0.45 |
+| `deepmine/tripadvisor-scraper-rust` (reviews or places) | $0.99 | $0.45 | $0.39 | $0.33 |
+
+You need an Apify account and token to run the Actors. The other rows can use different field names, so check the [input guides](migrations/README.md) before you switch them.
+
+**Ready to import:** two [n8n workflows](workflows/n8n/README.md) and the [MCP config](mcp/apify-mcp-config.json) in this repo. More n8n, Make and MCP files are in [our templates](https://github.com/Preternix/apify-n8n-templates) and on [preternix.com](https://preternix.com/templates/).
+
 Track Zillow listings and price cuts, compare Airbnb and Booking.com rates, or monitor recent Tripadvisor reviews. This kit includes local input converters, Python and Node.js examples, n8n templates, and setup for MCP and coding agents.
 
 - [Choose an Actor](#choose-an-actor)
@@ -8,13 +45,15 @@ Track Zillow listings and price cuts, compare Airbnb and Booking.com rates, or m
 - [Import a workflow into n8n](workflows/n8n/README.md)
 - [Connect MCP and install the skill](#connect-mcp-and-install-the-skill)
 
+> **Running 100k+ rows a month?** Email enterprise@preternix.com for a free 1,000-row side-by-side test and a Business plan cost projection.
+
 ## Copy-paste quickstart
 
 <!-- price-sync: actor=deepmine/zillow-scraper -->
-**Price, checked December 15, 2026:** [Zillow Scraper](https://apify.com/deepmine/zillow-scraper) costs $0.89 on Free and $0.18 on Business per 1,000 properties, with no start fee.
+**Price, checked December 22, 2026:** [Zillow Scraper](https://apify.com/deepmine/zillow-scraper) costs $0.89 on Free and $0.18 on Business per 1,000 properties, with no start fee.
 
 <!-- price-sync: actor=deepmine/zillow-scraper event=property-details -->
-Full property details are optional and add $0.89 on Free and $0.59 on Business per 1,000 properties.
+With [Zillow Scraper](https://apify.com/deepmine/zillow-scraper), full property details are optional and add $0.89 on Free and $0.59 on Business per 1,000 properties.
 
 Each snippet runs it by its permanent Actor ID, `E06NkVlxCqCIGPp7M`, which stays the same even if the Actor is renamed. `maxTotalChargeUsd` stops the run at $0.05, well above what this small test costs.
 
