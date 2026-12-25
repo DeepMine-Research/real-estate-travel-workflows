@@ -18,7 +18,7 @@
 | Booking.com reviews | `voyager/booking-reviews-scraper` | [`deepmine/booking-reviews-rust`](https://apify.com/deepmine/booking-reviews-rust) | $1.90 to **$0.95** | $0.90 to **$0.45** | **2x** |
 | Tripadvisor reviews | `maxcopell/tripadvisor-reviews` | [`deepmine/tripadvisor-scraper-rust`](https://apify.com/deepmine/tripadvisor-scraper-rust) | $1.90 to **$0.45** | $0.90 to **$0.33** | **2.7x** |
 
-USD per 1,000 results, Apify Store list prices checked December 22, 2026. "Cheaper" is the smallest gap over the Free, Starter, Scale and Business plans, rounded down. Start fees and add-ons of the other Actors are left out. Zillow Scraper is priced in the quickstart below, and on the Pricing tab of its Store page.
+USD per 1,000 results, Apify Store list prices checked December 24, 2026. "Cheaper" is the smallest gap over the Free, Starter, Scale and Business plans, rounded down. Start fees and add-ons of the other Actors are left out. Zillow Scraper is priced in the quickstart below, and on the Pricing tab of its Store page.
 
 **Input mapping, first row:** keep the locations, dates, guests, currency and `maxResults`. The converter moves Airbnb `startUrls` into `locationQueries` and turns a locale such as `en-US` into `en`.
 
@@ -50,7 +50,7 @@ Track Zillow listings and price cuts, compare Airbnb and Booking.com rates, or m
 ## Copy-paste quickstart
 
 <!-- price-sync: actor=deepmine/zillow-scraper -->
-**Price, checked December 22, 2026:** [Zillow Scraper](https://apify.com/deepmine/zillow-scraper) costs $0.89 on Free and $0.18 on Business per 1,000 properties, with no start fee.
+**Price, checked December 24, 2026:** [Zillow Scraper](https://apify.com/deepmine/zillow-scraper) costs $0.89 on Free and $0.18 on Business per 1,000 properties, with no start fee.
 
 <!-- price-sync: actor=deepmine/zillow-scraper event=property-details -->
 With [Zillow Scraper](https://apify.com/deepmine/zillow-scraper), full property details are optional and add $0.89 on Free and $0.59 on Business per 1,000 properties.
@@ -83,7 +83,7 @@ for item in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(item)
 ```
 
-**Node.js or TypeScript** (`npm install apify-client`, save as `quickstart.mjs` or `quickstart.ts`)
+**Node.js or TypeScript** (`npm install apify-client`, save as `quickstart.mjs` or `quickstart.mts`)
 
 ```typescript
 import { ApifyClient } from 'apify-client';
@@ -111,7 +111,70 @@ curl -sS -X POST "https://api.apify.com/v2/acts/E06NkVlxCqCIGPp7M/run-sync-get-d
   -d '{"locations":["Seattle, WA"],"listingType":"forSale","maxResults":10,"includeDetails":false}'
 ```
 
-Ready inputs in [examples/presets](examples/presets), each checked against the Actor's input schema on December 15, 2026:
+**n8n** (copy the block, click the canvas, press Ctrl+V)
+
+```json
+{
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/E06NkVlxCqCIGPp7M/run-sync-get-dataset-items?maxTotalChargeUsd=0.05",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"locations\":[\"Seattle, WA\"],\"listingType\":\"forSale\",\"maxResults\":10,\"includeDetails\":false}",
+        "options": {
+          "timeout": 310000
+        }
+      },
+      "id": "d187dd25-9cca-50a1-9fd2-213ae23dd630",
+      "name": "Zillow Scraper",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ]
+    }
+  ],
+  "connections": {}
+}
+```
+
+Open the node and create a **Bearer Auth** credential with your Apify token. Every result row becomes one n8n item.
+
+**Make** (add the **HTTP** app, module **Make a request**)
+
+| Setting | Value |
+| --- | --- |
+| URL | `https://api.apify.com/v2/acts/E06NkVlxCqCIGPp7M/run-sync-get-dataset-items?maxTotalChargeUsd=0.05` |
+| Method | `POST` |
+| Header | Name `Authorization`, value `Bearer YOUR_APIFY_TOKEN` |
+| Body type | `Raw`, content type `JSON (application/json)` |
+| Request content | `{"locations":["Seattle, WA"],"listingType":"forSale","maxResults":10,"includeDetails":false}` |
+| Parse response | `Yes` |
+| Timeout | `300` |
+
+Add an **Iterator** on `Data` to get one bundle per row. The n8n node and the Make module wait up to 5 minutes. For longer runs, start the run with `/runs` and read its dataset when it has finished.
+
+**Claude, Cursor and other MCP clients** (sign in to Apify when asked)
+
+```json
+{
+  "mcpServers": {
+    "apify-zillow-scraper": {
+      "type": "http",
+      "url": "https://mcp.apify.com/?tools=call-actor,deepmine/zillow-scraper"
+    }
+  }
+}
+```
+
+`call-actor` is the tool that accepts a spend cap, so ask your assistant to cap the run at $0.05.
+
+Ready inputs in [examples/presets](examples/presets), each checked against the Actor's input schema on December 24, 2026:
 
 - [`quickstart.json`](examples/presets/quickstart.json): the input above, 10 homes for sale, search fields only.
 - [`recently-sold-30-days.json`](examples/presets/recently-sold-30-days.json): 25 Austin homes sold in the last 30 days.
